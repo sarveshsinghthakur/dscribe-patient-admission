@@ -75,7 +75,7 @@ Mobile layout:
 
 ## Assignment submission links
 
-- Public repository: pending publication.
+- Public repository: https://github.com/sarveshsinghthakur/dscribe-patient-admission
 - Live app: pending deployment.
 
 ## Notes
