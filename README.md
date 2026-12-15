@@ -16,19 +16,24 @@ A full-stack patient admission dashboard built for the DScribe Full Stack Develo
 
 ## Stack
 
-- Frontend: React 18, Vite, lucide-react.
+- Frontend: React 18, Vite, lucide-react (npm).
 - Backend: Python 3.12, FastAPI, Pydantic, SQLAlchemy.
-- Database: SQLite locally; PostgreSQL in the Render blueprint.
+- Database: SQLite locally; PostgreSQL (Neon) for the hosted deployment.
 - Tests: pytest, FastAPI TestClient, SQLite.
+
+## Live app
+
+- Live app: https://careflow-orpin.vercel.app
+- Public repository: https://github.com/sarveshsinghthakur/dscribe-patient-admission
 
 ## Run locally
 
-Requires Python 3.11+ and Node.js 22+ with Corepack/pnpm. From the repository root:
+Requires Python 3.12 and Node.js 22+ (with npm). From the repository root:
 
 ```bash
 python -m venv .venv
 # Windows: py -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn backend.app.main:app --reload --port 8000
 ```
@@ -37,8 +42,8 @@ In another terminal:
 
 ```bash
 cd frontend
-corepack pnpm install
-corepack pnpm dev
+npm install
+npm run dev
 ```
 
 Open <http://localhost:5173>. Vite forwards `/api` to FastAPI on port 8000. The local SQLite file is created at `data/patients.db` and survives an API process restart.
@@ -49,14 +54,20 @@ From the repository root:
 
 ```bash
 pytest -q
-cd frontend && corepack pnpm build
+cd frontend && npm run build
 ```
 
-## Deploy with Render
+## Deploy with Vercel + Neon Postgres
 
-The included `render.yaml` describes one Docker web service and a PostgreSQL database. Connect the repository in Render and create the Blueprint; Render supplies the database URL and port. The health endpoint is `/api/health`. The Docker image builds the React app and serves it from FastAPI on the same origin.
+The live demo is a single Vercel project from this repository:
 
-To run the container yourself:
+- `vercel.json` installs/builds the Vite frontend (`cd frontend && npm ci`, `npm run build`) and serves `frontend/dist` as static output.
+- `api/index.py` exports the FastAPI app as a Python serverless function. The rewrite `/api/(.*)` -> `/api/index.py` sends all API calls to it on the same origin, so the frontend needs no separate API URL.
+- The persistent database is Neon PostgreSQL. The pooled `DATABASE_URL` is set only as a Vercel project environment variable (production and preview) and is never committed to this repository.
+- Deployment Protection is set to preview deployments only, so the production URL above is publicly reachable.
+- Health endpoint: `/api/health`.
+
+The included `Dockerfile` and `render.yaml` are retained as alternative ways to run the same app (one Docker web service serving the built frontend from FastAPI, with `DATABASE_URL` supplied by the host):
 
 ```bash
 docker build -t careflow .
@@ -76,8 +87,8 @@ Mobile layout:
 ## Assignment submission links
 
 - Public repository: https://github.com/sarveshsinghthakur/dscribe-patient-admission
-- Live app: pending deployment.
+- Live app: https://careflow-orpin.vercel.app
 
 ## Notes
 
-The assignment brief does not prescribe allowed select values, so the app uses clear demo lists returned by `/api/config` and validated by the API. Seeded example patients are fictional. Render free Postgres keeps records across restarts but expires 30 days after creation; upgrade before then to retain the hosted database. Never commit credentials or `.env` files.
+The assignment brief does not prescribe allowed select values, so the app uses clear demo lists returned by `/api/config` and validated by the API. Seeded example patients are fictional. The hosted Neon PostgreSQL database persists records across restarts and redeploys. Never commit credentials or `.env` files.
