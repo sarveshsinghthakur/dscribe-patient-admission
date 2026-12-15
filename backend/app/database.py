@@ -13,6 +13,8 @@ def make_engine(url=None):
     elif url.startswith("postgresql://"):
         url = "postgresql+psycopg://" + url[len("postgresql://"):]
     kwargs = {"pool_pre_ping": True}
+    if url.startswith("postgresql"):
+        kwargs.update({"pool_size": 2, "max_overflow": 3, "pool_recycle": 300})
     if url.startswith("sqlite:"):
         Path("data").mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}

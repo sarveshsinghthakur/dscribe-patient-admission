@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -46,14 +47,26 @@ def _message(err: dict[str, Any]) -> str:
 def create_app(database_url=None, *, seed_demo=True):
     engine = make_engine(database_url)
     sessions = make_sessions(engine)
-    @asynccontextmanager
-    async def lifespan(app):
+    def ensure_db():
         Base.metadata.create_all(bind=engine)
         if seed_demo:
             with sessions() as session: _seed(session)
+    # Eager, idempotent init: safe for serverless (lifespan may not run) and
+    # for TestClient (lifespan also calls it; create_all/seed-guard are no-ops then).
+    ensure_db()
+    @asynccontextmanager
+    async def lifespan(app):
+        ensure_db()
         yield
         engine.dispose()
     app = FastAPI(title="Patient Admission API", version="1.0.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.state.sessions = sessions
     @app.exception_handler(RequestValidationError)
     async def validation_handler(request: Request, exc: RequestValidationError):
